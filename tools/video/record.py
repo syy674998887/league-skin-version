@@ -41,7 +41,7 @@ def main() -> None:
                                   color_scheme="dark")
         page = ctx.new_page()
         page.goto(a.url, wait_until="networkidle")
-        page.wait_for_selector(".skin-card", timeout=60000)
+        page.wait_for_function("document.querySelectorAll('#skin-grid .skin-card').length > 0", timeout=90000)
         page.wait_for_timeout(2500)
 
         def scroll():
@@ -65,7 +65,7 @@ def main() -> None:
             page.wait_for_timeout(2500)
 
         def detail():
-            page.locator(".skin-card").first.click()
+            page.locator("#skin-grid .skin-card:visible").first.click()
             page.wait_for_selector("#art-viewer", state="visible", timeout=10000)
             page.wait_for_timeout(3000)
             modes = page.locator("#art-viewer-modes button")
