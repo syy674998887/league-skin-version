@@ -1,5 +1,7 @@
 # League Skin Version
 
+[![Open the archive](https://img.shields.io/badge/Site-GitHub%20Pages-30363d?style=flat)](https://syy674998887.github.io/league-skin-version/) [![Data update and deploy](https://img.shields.io/github/actions/workflow/status/syy674998887/league-skin-version/pages.yml?branch=main&label=Data%20update&style=flat)](https://github.com/syy674998887/league-skin-version/actions/workflows/pages.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3978a8?style=flat)](pyproject.toml) [![MIT License](https://img.shields.io/github/license/syy674998887/league-skin-version?label=License&color=2e8555&style=flat)](LICENSE)
+
 [简体中文](README.zh-CN.md)
 
 A static archive for browsing League of Legends skins by release patch.

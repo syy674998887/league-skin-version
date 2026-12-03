@@ -1,5 +1,7 @@
 # League Skin Version
 
+[![打开档案](https://img.shields.io/badge/Site-GitHub%20Pages-30363d?style=flat)](https://syy674998887.github.io/league-skin-version/) [![数据更新与部署](https://img.shields.io/github/actions/workflow/status/syy674998887/league-skin-version/pages.yml?branch=main&label=Data%20update&style=flat)](https://github.com/syy674998887/league-skin-version/actions/workflows/pages.yml) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3978a8?style=flat)](pyproject.toml) [![MIT 许可证](https://img.shields.io/github/license/syy674998887/league-skin-version?label=License&color=2e8555&style=flat)](LICENSE)
+
 [English](README.md)
 
 一个按发布补丁浏览 League of Legends 皮肤的静态档案。
