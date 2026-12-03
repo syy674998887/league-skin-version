@@ -1,0 +1,47 @@
+name: Record site video
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/video/**"
+      - ".github/workflows/record-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        site:
+          - name: league
+            url: https://syy674998887.github.io/league-skin-version/
+          - name: wild-rift
+            url: https://syy674998887.github.io/wild-rift-skin-version/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Playwright and ffmpeg
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: Record
+        run: python tools/video/record.py "${{ matrix.site.url }}" out
+      - name: Convert to MP4 and GIF
+        run: |
+          ffmpeg -y -i out/raw.webm -c:v libx264 -pix_fmt yuv420p -crf 23 -preset slow -movflags +faststart out/${{ matrix.site.name }}.mp4
+          ffmpeg -y -i out/raw.webm -t 15 -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer" out/${{ matrix.site.name }}.gif
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.site.name }}
+          path: |
+            out/*.mp4
+            out/*.gif
