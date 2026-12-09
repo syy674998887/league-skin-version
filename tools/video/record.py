@@ -1,99 +1,177 @@
 """Record a real-browser walkthrough of a skin archive site.
 
-Usage: python tools/video/record.py URL OUT_DIR [--width 1920 --height 1080]
-Writes OUT_DIR/raw.webm. Each step is best-effort so one missing
-control does not stop the recording.
+Usage: python tools/video/record.py SITE OUT_DIR [--url URL]
+Reads tools/video/narration.json and OUT_DIR/durations.json (from tts.py)
+so each shot lasts at least as long as its voice line. Writes
+OUT_DIR/raw.webm and OUT_DIR/timeline.json (seconds from video start).
+Each shot is best-effort so one missing control does not stop the take.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+HERE = Path(__file__).resolve().parent
 
-def step(name, fn):
-    try:
-        fn()
-        print(f"ok   {name}")
-    except Exception as exc:  # keep recording
-        print(f"skip {name}: {exc}", file=sys.stderr)
+# A visible pointer: headless recordings show no system cursor.
+CURSOR_JS = """
+window.addEventListener('DOMContentLoaded', () => {
+  const dot = document.createElement('div');
+  dot.id = '__rec_cursor';
+  Object.assign(dot.style, {
+    position: 'fixed', left: '-40px', top: '-40px', width: '22px', height: '22px',
+    marginLeft: '-11px', marginTop: '-11px', borderRadius: '50%',
+    background: 'rgba(255,255,255,0.85)', border: '2px solid rgba(0,0,0,0.55)',
+    boxShadow: '0 0 10px rgba(0,0,0,0.5)', zIndex: 2147483647,
+    pointerEvents: 'none', transition: 'transform 120ms ease'
+  });
+  document.body.appendChild(dot);
+  document.addEventListener('mousemove', e => {
+    dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+  }, true);
+  document.addEventListener('mousedown', () => dot.style.transform = 'scale(0.7)', true);
+  document.addEventListener('mouseup', () => dot.style.transform = 'scale(1)', true);
+});
+"""
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("url")
+    ap.add_argument("site")
     ap.add_argument("out")
+    ap.add_argument("--url", help="override the site URL (for local tests)")
     ap.add_argument("--width", type=int, default=1920)
     ap.add_argument("--height", type=int, default=1080)
-    ap.add_argument("--query", default="Ahri")
+    ap.add_argument("--chrome", help="path to a Chrome executable")
     a = ap.parse_args()
+
+    site = json.loads((HERE / "narration.json").read_text(encoding="utf-8"))["sites"][a.site]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    dur_file = out / "durations.json"
+    durations = json.loads(dur_file.read_text()) if dur_file.exists() else {}
     size = {"width": a.width, "height": a.height}
+    timeline = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        ctx = browser.new_context(viewport=size, record_video_dir=str(out),
+        browser = p.chromium.launch(executable_path=a.chrome) if a.chrome else p.chromium.launch()
+        ctx = browser.new_context(viewport=size, record_video_dir=str(out / "tmp"),
                                   record_video_size=size, locale="zh-CN",
-                                  color_scheme="dark")
+                                  color_scheme="dark", device_scale_factor=1)
+        ctx.add_init_script(CURSOR_JS)
         page = ctx.new_page()
-        page.goto(a.url, wait_until="networkidle")
-        page.wait_for_function("document.querySelectorAll('#skin-grid .skin-card').length > 0", timeout=90000)
-        page.wait_for_timeout(2500)
+        t0 = time.monotonic()
+        now = lambda: time.monotonic() - t0
+        mouse = {"x": size["width"] / 2, "y": size["height"] / 2}
+
+        def move_to(locator, steps=18):
+            box = locator.bounding_box()
+            x, y = box["x"] + box["width"] / 2, box["y"] + min(box["height"] / 2, 60)
+            page.mouse.move(x, y, steps=steps)
+            mouse.update(x=x, y=y)
+            page.wait_for_timeout(250)
+
+        def click(locator):
+            locator.scroll_into_view_if_needed()
+            page.wait_for_timeout(500)  # let smooth scrolling settle
+            move_to(locator)
+            # A real click: waits until the control can take it and lands
+            # on the element itself, even if the page moved meanwhile.
+            locator.click(timeout=8000)
+
+        def shot(name, fn):
+            start = now()
+            try:
+                fn()
+                status = "ok"
+            except Exception as exc:  # keep recording
+                status = f"skip: {exc}".splitlines()[0]
+            need = durations.get(name, 2.0) + 0.6
+            left = need - (now() - start)
+            if left > 0:
+                page.wait_for_timeout(int(left * 1000))
+            end = now()
+            timeline.append({"step": name, "start": round(start, 3), "end": round(end, 3)})
+            print(f"{name:8s} {start:6.2f}-{end:6.2f} {status}", file=sys.stderr if status != "ok" else sys.stdout)
+
+        page.goto(a.url or site["url"], wait_until="domcontentloaded")
+        page.wait_for_function(
+            "document.querySelectorAll('#skin-grid .skin-card').length > 0", timeout=90000)
+        page.wait_for_load_state("networkidle", timeout=30000)
+        page.mouse.move(mouse["x"], mouse["y"])
+        page.wait_for_timeout(600)
+        ready = now()
+
+        def intro():
+            page.mouse.move(size["width"] * 0.75, 150, steps=25)
 
         def scroll():
-            for _ in range(6):
-                page.mouse.wheel(0, 450)
-                page.wait_for_timeout(500)
-            page.wait_for_timeout(800)
+            for _ in range(7):
+                page.mouse.wheel(0, 420)
+                page.wait_for_timeout(550)
 
-        def version_jump():
+        def version():
             links = page.locator("#version-strip a")
             n = links.count()
-            links.nth(min(20, n - 1)).click()
-            page.wait_for_timeout(2500)
-            links.nth(0).click()
-            page.wait_for_timeout(2000)
+            click(links.nth(min(12, n - 1)))
+            page.wait_for_timeout(2200)
+            click(links.nth(0))
+            page.wait_for_timeout(1500)
 
         def search():
             box = page.locator("#skin-search")
-            box.click()
-            box.type(a.query, delay=180)
-            page.wait_for_timeout(2500)
-
-        def detail():
-            page.locator("#skin-grid .skin-card:visible").first.click()
-            page.wait_for_selector("#art-viewer", state="visible", timeout=10000)
-            page.wait_for_timeout(3000)
-            modes = page.locator("#art-viewer-modes button")
-            for i in range(modes.count()):
-                modes.nth(i).click()
-                page.wait_for_timeout(1500)
-            page.locator("#art-viewer-close").click()
-            page.wait_for_timeout(1200)
-
-        def reset():
-            page.locator("#clear-filters").click()
+            click(box)
+            box.press_sequentially(site["query"], delay=260)
             page.wait_for_timeout(1500)
 
-        def theme():
-            page.locator("#theme-toggle").click()
-            page.wait_for_timeout(2000)
-            page.locator("#language-toggle").click()
-            page.wait_for_timeout(2000)
+        def detail():
+            click(page.locator("#skin-grid .skin-card:visible").first)
+            page.wait_for_selector("#art-viewer", state="visible", timeout=10000)
+            page.wait_for_timeout(2500)
+            modes = page.locator("#art-viewer-modes button:visible")
+            for i in range(modes.count()):
+                click(modes.nth(i))
+                page.wait_for_timeout(1300)
+            click(page.locator("#art-viewer-close"))
+            page.wait_for_timeout(800)
 
-        for name, fn in [("scroll", scroll), ("version jump", version_jump),
-                         ("search", search), ("detail", detail),
-                         ("reset", reset), ("theme+language", theme)]:
-            step(name, fn)
+        def reset():
+            click(page.locator("#clear-filters"))
+            page.wait_for_timeout(1200)
+
+        def theme():
+            click(page.locator("#theme-toggle"))
+            page.wait_for_timeout(1800)
+            click(page.locator("#language-toggle"))
+            page.wait_for_timeout(1800)
+
+        def outro():
+            click(page.locator("#language-toggle"))
+            page.wait_for_timeout(800)
+            page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+            page.wait_for_timeout(900)
+            move_to(page.locator(".github-link"))
+
+        for name, fn in [("intro", intro), ("scroll", scroll), ("version", version),
+                         ("search", search), ("detail", detail), ("reset", reset),
+                         ("theme", theme), ("outro", outro)]:
+            shot(name, fn)
+        page.wait_for_timeout(800)
 
         video = page.video
         ctx.close()
         browser.close()
         shutil.move(video.path(), out / "raw.webm")
+        shutil.rmtree(out / "tmp", ignore_errors=True)
+
+    (out / "timeline.json").write_text(json.dumps(
+        {"ready": round(ready, 3), "shots": timeline}, indent=2))
 
 
 if __name__ == "__main__":

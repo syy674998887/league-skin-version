@@ -13,35 +13,43 @@ permissions:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        site:
-          - name: league
-            url: https://syy674998887.github.io/league-skin-version/
-          - name: wild-rift
-            url: https://syy674998887.github.io/wild-rift-skin-version/
+        site: [league, wild-rift]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install Playwright and ffmpeg
+      - name: Install Playwright, edge-tts, ffmpeg and CJK fonts
         run: |
-          pip install playwright
+          pip install playwright edge-tts
           python -m playwright install --with-deps chromium
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Voice lines
+        run: python tools/video/tts.py ${{ matrix.site }} out
       - name: Record
-        run: python tools/video/record.py "${{ matrix.site.url }}" out
-      - name: Convert to MP4 and GIF
+        run: python tools/video/record.py ${{ matrix.site }} out
+      - name: Subtitles, voice and GIF
         run: |
-          ffmpeg -y -i out/raw.webm -c:v libx264 -pix_fmt yuv420p -crf 23 -preset slow -movflags +faststart out/${{ matrix.site.name }}.mp4
-          ffmpeg -y -i out/raw.webm -t 15 -vf "fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer" out/${{ matrix.site.name }}.gif
+          python tools/video/mux.py ${{ matrix.site }} out
           ls -lh out
+      - name: Check the result
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact out/${{ matrix.site }}.mp4
+          ffmpeg -i out/${{ matrix.site }}.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          # Contact sheet of nine frames, kept with the artifact for review.
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/${{ matrix.site }}.mp4)
+          ffmpeg -v error -y -i out/${{ matrix.site }}.mp4 -vf "fps=9/$D,scale=480:-1,tile=3x3" -frames:v 1 -q:v 8 out/${{ matrix.site }}-frames.jpg
+          # The same sheet as text, so it can be checked from the log alone.
+          echo "frames-jpg-base64-begin"; base64 -w0 out/${{ matrix.site }}-frames.jpg; echo; echo "frames-jpg-base64-end"
       - uses: actions/upload-artifact@v4
         with:
-          name: video-${{ matrix.site.name }}
+          name: video-${{ matrix.site }}
           path: |
             out/*.mp4
             out/*.gif
+            out/*.srt
+            out/*-frames.jpg
