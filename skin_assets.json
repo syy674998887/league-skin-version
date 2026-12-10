@@ -42506,6 +42506,48 @@
         "bytes": 62367
       }
     },
+    "83059": {
+      "uncentered": {
+        "title": "File:Yorick SantaSkin.jpg",
+        "requestedTitle": "File:Yorick SantaSkin.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Yorick_SantaSkin.jpg?7cdce",
+        "sha1": "3cb728e2bc861976d676704111246ac6b4bc5673",
+        "timestamp": "2026-11-18T02:13:33Z",
+        "width": 1215,
+        "height": 717,
+        "bytes": 226567
+      },
+      "loading": {
+        "title": "File:Yorick SantaLoading.jpg",
+        "requestedTitle": "File:Yorick SantaLoading.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Yorick_SantaLoading.jpg?4d09e",
+        "sha1": "6509be7cf0dfd38a7ce27b7ca1cddaed66c6745b",
+        "timestamp": "2026-11-18T02:14:05Z",
+        "width": 308,
+        "height": 560,
+        "bytes": 51101
+      },
+      "centered": {
+        "title": "File:Yorick SantaCentered.jpg",
+        "requestedTitle": "File:Yorick SantaCentered.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Yorick_SantaCentered.jpg?1e8d1",
+        "sha1": "8eda684f200ee3328a86dee148cbd75b85f8b47b",
+        "timestamp": "2026-11-18T02:17:38Z",
+        "width": 1280,
+        "height": 720,
+        "bytes": 137299
+      },
+      "tile": {
+        "title": "File:Yorick SantaTile.jpg",
+        "requestedTitle": "File:Yorick SantaTile.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Yorick_SantaTile.jpg?9207e",
+        "sha1": "52493792a3d5515cbef54035aa276ab4e77a1f9f",
+        "timestamp": "2026-11-18T02:17:53Z",
+        "width": 380,
+        "height": 380,
+        "bytes": 74459
+      }
+    },
     "84001": {
       "uncentered": {
         "title": "File:Akali StingerSkin.jpg",
@@ -47124,6 +47166,48 @@
         "width": 380,
         "height": 380,
         "bytes": 69902
+      }
+    },
+    "92073": {
+      "uncentered": {
+        "title": "File:Riven VictoriousSkin.jpg",
+        "requestedTitle": "File:Riven VictoriousSkin.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Riven_VictoriousSkin.jpg?2fc09",
+        "sha1": "d3c2881206809342c07deac002fe89f4b37f9645",
+        "timestamp": "2026-11-18T02:01:52Z",
+        "width": 1215,
+        "height": 717,
+        "bytes": 248652
+      },
+      "loading": {
+        "title": "File:Riven VictoriousLoading.jpg",
+        "requestedTitle": "File:Riven VictoriousLoading.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Riven_VictoriousLoading.jpg?15041",
+        "sha1": "58acdacd23c1481ebd3152f75df9fc354956573d",
+        "timestamp": "2026-11-18T02:02:39Z",
+        "width": 308,
+        "height": 560,
+        "bytes": 62307
+      },
+      "centered": {
+        "title": "File:Riven VictoriousCentered.jpg",
+        "requestedTitle": "File:Riven VictoriousCentered.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Riven_VictoriousCentered.jpg?58bf6",
+        "sha1": "22e293496780472a6df802fbc660f053065d0876",
+        "timestamp": "2026-11-18T02:03:01Z",
+        "width": 1280,
+        "height": 720,
+        "bytes": 135414
+      },
+      "tile": {
+        "title": "File:Riven VictoriousTile.jpg",
+        "requestedTitle": "File:Riven VictoriousTile.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Riven_VictoriousTile.jpg?8116c",
+        "sha1": "f3b5eb9073fac3792168ab0fe81a454f33a7923c",
+        "timestamp": "2026-11-18T02:03:15Z",
+        "width": 380,
+        "height": 380,
+        "bytes": 79937
       }
     },
     "96001": {
@@ -52416,6 +52500,48 @@
         "width": 380,
         "height": 380,
         "bytes": 70738
+      }
+    },
+    "106038": {
+      "uncentered": {
+        "title": "File:Volibear SnowDaySkin.jpg",
+        "requestedTitle": "File:Volibear SnowDaySkin.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Volibear_SnowDaySkin.jpg?1a5ab",
+        "sha1": "9a065cf9f5c0fed49611f05df985a4148509603a",
+        "timestamp": "2026-11-18T02:08:54Z",
+        "width": 1215,
+        "height": 717,
+        "bytes": 235836
+      },
+      "loading": {
+        "title": "File:Volibear SnowDayLoading.jpg",
+        "requestedTitle": "File:Volibear SnowDayLoading.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Volibear_SnowDayLoading.jpg?16498",
+        "sha1": "cd97285c5630dd7d21bb094b574406021ee40499",
+        "timestamp": "2026-11-18T02:09:51Z",
+        "width": 308,
+        "height": 560,
+        "bytes": 47766
+      },
+      "centered": {
+        "title": "File:Volibear SnowDayCentered.jpg",
+        "requestedTitle": "File:Volibear SnowDayCentered.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Volibear_SnowDayCentered.jpg?bd1bf",
+        "sha1": "9a09e102fb82d5bc85043d7d220f7dc63e9254c7",
+        "timestamp": "2026-11-18T02:11:26Z",
+        "width": 1280,
+        "height": 720,
+        "bytes": 131699
+      },
+      "tile": {
+        "title": "File:Volibear SnowDayTile.jpg",
+        "requestedTitle": "File:Volibear SnowDayTile.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Volibear_SnowDayTile.jpg?99e0d",
+        "sha1": "158708a833865a59d4464140ba1b3b8580de45b1",
+        "timestamp": "2026-11-18T02:11:47Z",
+        "width": 380,
+        "height": 380,
+        "bytes": 68889
       }
     },
     "107001": {
@@ -73794,6 +73920,48 @@
         "width": 380,
         "height": 380,
         "bytes": 77282
+      }
+    },
+    "267069": {
+      "uncentered": {
+        "title": "File:Nami WinterWonderSkin.jpg",
+        "requestedTitle": "File:Nami WinterWonderSkin.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Nami_WinterWonderSkin.jpg?8c513",
+        "sha1": "8ef86c4fd35aabb5f093e9f2fe6ebdf627545b2c",
+        "timestamp": "2026-11-18T02:04:56Z",
+        "width": 1215,
+        "height": 717,
+        "bytes": 267179
+      },
+      "loading": {
+        "title": "File:Nami WinterWonderLoading.jpg",
+        "requestedTitle": "File:Nami WinterWonderLoading.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Nami_WinterWonderLoading.jpg?cd451",
+        "sha1": "f013f9390b386706b1769f52db802d9379b35240",
+        "timestamp": "2026-11-18T02:05:53Z",
+        "width": 308,
+        "height": 560,
+        "bytes": 46939
+      },
+      "centered": {
+        "title": "File:Nami WinterWonderCentered.jpg",
+        "requestedTitle": "File:Nami WinterWonderCentered.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Nami_WinterWonderCentered.jpg?a0157",
+        "sha1": "68620860248c083cdfd05f1ec55ea9c46cf42c3e",
+        "timestamp": "2026-11-18T02:07:35Z",
+        "width": 1280,
+        "height": 720,
+        "bytes": 144147
+      },
+      "tile": {
+        "title": "File:Nami WinterWonderTile.jpg",
+        "requestedTitle": "File:Nami WinterWonderTile.jpg",
+        "url": "https://wiki.leagueoflegends.com/en-us/images/Nami_WinterWonderTile.jpg?8df65",
+        "sha1": "1b1cd38d9592923e9ddf460d7bcaa0f2bf9ad8c6",
+        "timestamp": "2026-11-18T02:07:52Z",
+        "width": 380,
+        "height": 380,
+        "bytes": 70739
       }
     },
     "268001": {
