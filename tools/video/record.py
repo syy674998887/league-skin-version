@@ -137,21 +137,29 @@ def main() -> None:
             page.mouse.move(size["width"] * 0.75, 150, steps=25)
 
         def scroll():
-            for _ in range(7):
+            # Spread seven wheel turns over the first sentence, then the rest.
+            pause = max(550, int(current["lens"][0] * 1000 / 8))
+            for i in range(7):
+                if i == 4 and len(current["lens"]) > 1:
+                    beat(1)
                 page.mouse.wheel(0, 420)
-                page.wait_for_timeout(550)
+                page.wait_for_timeout(pause)
 
         def version():
             links = page.locator("#version-strip a")
             n = links.count()
             click(links.nth(min(12, n - 1)))
             page.wait_for_timeout(2200)
+            if len(current["lens"]) > 1:
+                beat(1)
             click(links.nth(0))
             page.wait_for_timeout(1500)
 
         def search():
             box = page.locator("#skin-search")
             click(box)
+            if len(current["lens"]) > 1:
+                beat(1)  # "for example, search ..." starts as the typing does
             box.press_sequentially(site["query"], delay=260)
             page.wait_for_timeout(1500)
 
@@ -195,6 +203,8 @@ def main() -> None:
         def outro():
             click(page.locator("#language-toggle"))
             page.wait_for_timeout(800)
+            if len(current["lens"]) > 1:
+                beat(1)
             page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
             page.wait_for_timeout(900)
             move_to(page.locator(".github-link"))

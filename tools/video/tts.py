@@ -5,6 +5,10 @@ A line may be one sentence or a list of sentences; each sentence gets its
 own clip, OUT_DIR/voice/<step>-<n>.mp3, and OUT_DIR/durations.json lists
 the clip lengths per step.
 --fake writes silent clips sized to the text, for offline tests.
+
+narration.json picks the engine: "edge" (Microsoft Edge read-aloud voices
+through edge-tts, free, no account) or "chattts" (the open ChatTTS model,
+run locally on the CPU, with a fixed speaker taken from chattts_seed).
 """
 from __future__ import annotations
 
@@ -31,6 +35,42 @@ async def speak(text: str, voice: str, rate: str, path: Path) -> None:
     await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
 
 
+class ChatVoice:
+    """ChatTTS with one fixed speaker, so every sentence sounds like one person."""
+
+    def __init__(self, seed: int):
+        import ChatTTS
+        import torch
+        self.torch = torch
+        self.chat = ChatTTS.Chat()
+        if not self.chat.load(source="huggingface", compile=False):
+            raise SystemExit("ChatTTS model failed to load")
+        torch.manual_seed(seed)
+        self.params = ChatTTS.Chat.InferCodeParams(
+            spk_emb=self.chat.sample_random_speaker(),
+            temperature=0.3, top_P=0.7, top_K=20)
+
+    def save(self, text: str, path: Path) -> None:
+        import wave
+        import numpy as np
+        self.torch.manual_seed(0)  # same text, same reading
+        audio = self.chat.infer([text], skip_refine_text=True,
+                                params_infer_code=self.params)[0]
+        pcm = (np.clip(np.asarray(audio).reshape(-1), -1, 1) * 32767).astype("<i2")
+        wav = path.with_suffix(".wav")
+        with wave.open(str(wav), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes(pcm.tobytes())
+        # Trim the model's leading and trailing silence, then encode.
+        trim = ("silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                "silenceremove=start_periods=1:start_threshold=-50dB,areverse")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-af", trim,
+                        "-b:a", "128k", str(path)], check=True)
+        wav.unlink()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("site")
@@ -42,6 +82,8 @@ def main() -> None:
     voice_dir = Path(a.out) / "voice"
     voice_dir.mkdir(parents=True, exist_ok=True)
     lengths = {}
+    engine = cfg.get("engine", "edge")
+    chat = ChatVoice(cfg["chattts_seed"]) if engine == "chattts" and not a.fake else None
     for step, value in site["lines"].items():
         sentences = [value] if isinstance(value, str) else value
         lengths[step] = []
@@ -52,6 +94,8 @@ def main() -> None:
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
                                 f"sine=frequency=440:duration={secs}", str(path)],
                                check=True)
+            elif chat:
+                chat.save(text, path)
             else:
                 for attempt in range(4):  # the speech service drops calls now and then
                     try:
