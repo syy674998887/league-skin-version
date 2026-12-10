@@ -40,6 +40,8 @@ jobs:
         run: |
           ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact out/${{ matrix.site }}.mp4
           ffmpeg -i out/${{ matrix.site }}.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          # Loudness under every subtitle line: fails if any line has no voice.
+          python tools/video/verify.py out/${{ matrix.site }}.mp4 out/${{ matrix.site }}.srt
           # Contact sheet of nine frames, kept with the artifact for review.
           D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/${{ matrix.site }}.mp4)
           ffmpeg -v error -y -i out/${{ matrix.site }}.mp4 -vf "fps=9/$D,scale=480:-1,tile=3x3" -frames:v 1 -q:v 8 out/${{ matrix.site }}-frames.jpg

@@ -56,6 +56,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     dur_file = out / "durations.json"
     durations = json.loads(dur_file.read_text()) if dur_file.exists() else {}
+    gap = json.loads((HERE / "narration.json").read_text(encoding="utf-8")).get("gap", 0.3)
     size = {"width": a.width, "height": a.height}
     timeline = []
 
@@ -85,19 +86,43 @@ def main() -> None:
             # on the element itself, even if the page moved meanwhile.
             locator.click(timeout=8000)
 
+        current = {"beats": [], "lens": []}
+
+        def lens(name):
+            value = durations.get(name, 2.0)
+            return value if isinstance(value, list) else [value]
+
+        def beat(k):
+            """Start sentence k of the shot's voice here, once sentence k-1 is over.
+
+            The time is kept, so the voice is placed where the action really is,
+            even when the page was slower than the sentence before it.
+            """
+            beats, ls = current["beats"], current["lens"]
+            at = beats[k - 1] + ls[k - 1] + gap
+            left = at - now()
+            if left > 0:
+                page.wait_for_timeout(int(left * 1000))
+            beats.append(max(at, now()))
+
         def shot(name, fn):
             start = now()
+            current.update(beats=[start + 0.15], lens=lens(name))
             try:
                 fn()
                 status = "ok"
             except Exception as exc:  # keep recording
                 status = f"skip: {exc}".splitlines()[0]
-            need = durations.get(name, 2.0) + 0.6
-            left = need - (now() - start)
+            n = len(current["lens"])
+            beats = current["beats"]
+            while len(beats) < n:  # an action failed: keep the rest of the voice in order
+                beats.append(beats[-1] + current["lens"][len(beats) - 1] + gap)
+            left = beats[n - 1] + current["lens"][-1] + 0.45 - now()
             if left > 0:
                 page.wait_for_timeout(int(left * 1000))
             end = now()
-            timeline.append({"step": name, "start": round(start, 3), "end": round(end, 3)})
+            timeline.append({"step": name, "start": round(start, 3), "end": round(end, 3),
+                             "beats": [round(b, 3) for b in beats[:n]]})
             print(f"{name:8s} {start:6.2f}-{end:6.2f} {status}", file=sys.stderr if status != "ok" else sys.stdout)
 
         page.goto(a.url or site["url"], wait_until="domcontentloaded")
@@ -131,15 +156,31 @@ def main() -> None:
             page.wait_for_timeout(1500)
 
         def detail():
+            # Sentence 0: open the skin. 1: image modes. 2: chromas and
+            # related skins. 3: the video button (hovered, not opened).
             click(page.locator("#skin-grid .skin-card:visible").first)
             page.wait_for_selector("#art-viewer", state="visible", timeout=10000)
-            page.wait_for_timeout(2500)
+            beat(1)
             modes = page.locator("#art-viewer-modes button:visible")
-            for i in range(modes.count()):
+            for i in range(1, modes.count()):  # the first mode is already shown
                 click(modes.nth(i))
-                page.wait_for_timeout(1300)
+                page.wait_for_timeout(1100)
+            beat(2)
+            chromas = page.locator("#art-viewer-details")
+            if chromas.count() and chromas.is_visible():
+                move_to(chromas, steps=25)
+                page.wait_for_timeout(1200)
+            related = page.locator('#art-viewer-actions [data-playlist-type="champion"]')
+            if related.count():
+                click(related.first)  # opens the list of this champion's skins
+                page.wait_for_timeout(1500)
+            beat(3)
+            video_link = page.locator("#art-viewer-actions a.art-viewer-action")
+            if video_link.count():
+                move_to(video_link.first, steps=20)  # hover only; it opens YouTube
+            beat(4)
             click(page.locator("#art-viewer-close"))
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(600)
 
         def reset():
             click(page.locator("#clear-filters"))

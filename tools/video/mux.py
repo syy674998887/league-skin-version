@@ -44,21 +44,30 @@ def main() -> None:
     shots = timeline["shots"]
     total = shots[-1]["end"] - offset + 0.8
 
+    gap = json.loads((HERE / "narration.json").read_text(encoding="utf-8")).get("gap", 0.3)
     srt, inputs, delays = [], [], []
-    for i, shot in enumerate(shots, 1):
+    for shot in shots:
         step = shot["step"]
-        start = shot["start"] - offset + 0.15
-        end = min(start + durations[step] + 0.35, shot["end"] - offset)
-        srt.append(f"{i}\n{ts(start)} --> {ts(end)}\n{site['lines'][step]}\n")
-        inputs += ["-i", str(out / "voice" / f"{step}.mp3")]
-        delays.append(round(start * 1000))
+        value = site["lines"][step]
+        sentences = [value] if isinstance(value, str) else value
+        lens = durations[step] if isinstance(durations[step], list) else [durations[step]]
+        beats = shot.get("beats")
+        t = shot["start"] - offset + 0.15
+        for n, (text, length) in enumerate(zip(sentences, lens)):
+            if beats and n < len(beats):  # where the recording says the action started
+                t = beats[n] - offset
+            end = t + length + 0.2
+            srt.append(f"{len(srt) + 1}\n{ts(t)} --> {ts(end)}\n{text}\n")
+            inputs += ["-i", str(out / "voice" / f"{step}-{n}.mp3")]
+            delays.append(round(t * 1000))
+            t += length + gap
     srt_path = out / f"{a.site}.srt"
     srt_path.write_text("\n".join(srt), encoding="utf-8")
 
     style = (f"FontName={a.font},FontSize=15,PrimaryColour=&H00FFFFFF,"
              "OutlineColour=&H00000000,BackColour=&H80000000,BorderStyle=4,"
              "Outline=1,Shadow=0,MarginV=36")
-    n = len(shots)
+    n = len(delays)
     audio = "".join(f"[{k + 1}:a]adelay={d}|{d}[v{k}];" for k, d in enumerate(delays))
     audio += "".join(f"[v{k}]" for k in range(n))
     audio += f"amix=inputs={n}:normalize=0:dropout_transition=0,apad[aout]"

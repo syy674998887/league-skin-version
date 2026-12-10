@@ -1,7 +1,9 @@
 """Make one voice clip per narration line and record each clip's length.
 
 Usage: python tools/video/tts.py SITE OUT_DIR [--fake]
-Writes OUT_DIR/voice/<step>.mp3 and OUT_DIR/durations.json.
+A line may be one sentence or a list of sentences; each sentence gets its
+own clip, OUT_DIR/voice/<step>-<n>.mp3, and OUT_DIR/durations.json lists
+the clip lengths per step.
 --fake writes silent clips sized to the text, for offline tests.
 """
 from __future__ import annotations
@@ -40,25 +42,28 @@ def main() -> None:
     voice_dir = Path(a.out) / "voice"
     voice_dir.mkdir(parents=True, exist_ok=True)
     lengths = {}
-    for step, text in site["lines"].items():
-        path = voice_dir / f"{step}.mp3"
-        if a.fake:
-            secs = max(1.5, len(text) * 0.22)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
-                            f"sine=frequency=440:duration={secs}", str(path)],
-                           check=True)
-        else:
-            for attempt in range(4):  # the speech service drops calls now and then
-                try:
-                    asyncio.run(speak(text, cfg["voice"], cfg["rate"], path))
-                    break
-                except Exception as exc:
-                    if attempt == 3:
-                        raise
-                    print(f"{step}: retry after {exc!r}")
-                    time.sleep(3 * (attempt + 1))
-        lengths[step] = round(duration(path), 3)
-        print(f"{step}: {lengths[step]}s")
+    for step, value in site["lines"].items():
+        sentences = [value] if isinstance(value, str) else value
+        lengths[step] = []
+        for n, text in enumerate(sentences):
+            path = voice_dir / f"{step}-{n}.mp3"
+            if a.fake:
+                secs = max(1.5, len(text) * 0.22)
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                                f"sine=frequency=440:duration={secs}", str(path)],
+                               check=True)
+            else:
+                for attempt in range(4):  # the speech service drops calls now and then
+                    try:
+                        asyncio.run(speak(text, cfg["voice"], cfg["rate"], path))
+                        break
+                    except Exception as exc:
+                        if attempt == 3:
+                            raise
+                        print(f"{step}-{n}: retry after {exc!r}")
+                        time.sleep(3 * (attempt + 1))
+            lengths[step].append(round(duration(path), 3))
+            print(f"{step}-{n}: {lengths[step][-1]}s")
     (Path(a.out) / "durations.json").write_text(json.dumps(lengths, indent=2))
 
 
