@@ -38,16 +38,21 @@ async def speak(text: str, voice: str, rate: str, path: Path) -> None:
 class ChatVoice:
     """ChatTTS with one fixed speaker, so every sentence sounds like one person."""
 
-    def __init__(self, seed: int):
+    def __init__(self, seed: int, speaker: str | None = None):
         import ChatTTS
         import torch
         self.torch = torch
         self.chat = ChatTTS.Chat()
         if not self.chat.load(source="huggingface", compile=False):
             raise SystemExit("ChatTTS model failed to load")
-        torch.manual_seed(seed)
+        # A saved speaker is exact; a seed may give another voice on another
+        # torch version, so voices picked by ear are kept as saved speakers.
+        if not speaker:
+            torch.manual_seed(seed)
+            speaker = self.chat.sample_random_speaker()
+        self.speaker = speaker
         self.params = ChatTTS.Chat.InferCodeParams(
-            spk_emb=self.chat.sample_random_speaker(),
+            spk_emb=speaker,
             temperature=0.3, top_P=0.7, top_K=20)
 
     def save(self, text: str, path: Path) -> None:
@@ -83,7 +88,11 @@ def main() -> None:
     voice_dir.mkdir(parents=True, exist_ok=True)
     lengths = {}
     engine = cfg.get("engine", "edge")
-    chat = ChatVoice(cfg["chattts_seed"]) if engine == "chattts" and not a.fake else None
+    chat = None
+    if engine == "chattts" and not a.fake:
+        saved = HERE / "voices" / f"chattts-{cfg['chattts_seed']}.txt"
+        chat = ChatVoice(cfg["chattts_seed"],
+                         saved.read_text().strip() if saved.exists() else None)
     for step, value in site["lines"].items():
         sentences = [value] if isinstance(value, str) else value
         lengths[step] = []
