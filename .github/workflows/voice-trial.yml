@@ -1,0 +1,32 @@
+# Short voice samples for picking the narration voice by ear.
+# Temporary: remove once the voice is chosen.
+name: Voice trial
+
+on:
+  pull_request:
+    paths:
+      - tools/video/voice_trial.py
+      - tools/video/tts.py
+      - .github/workflows/voice-trial.yml
+  workflow_dispatch:
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install edge-tts ChatTTS "transformers>=4.56,<5" requests numpy
+      - name: Make the samples
+        run: python tools/video/voice_trial.py trial
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-trial
+          path: trial/*.mp3

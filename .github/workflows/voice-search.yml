@@ -1,0 +1,59 @@
+# Look through many ChatTTS speakers for female-sounding ones and make
+# audition clips of the best. Temporary: remove once the voice is chosen.
+name: Voice search
+
+on:
+  pull_request:
+    paths:
+      - tools/video/voice_search.py
+      - .github/workflows/voice-search.yml
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install ChatTTS "transformers>=4.56,<5" requests numpy
+      - name: Score 40 speakers
+        run: python tools/video/voice_search.py scan $((10000 + ${{ matrix.shard }} * 40)) 40 scores-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scores-${{ matrix.shard }}
+          path: scores-${{ matrix.shard }}.json
+
+  pick:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install ChatTTS "transformers>=4.56,<5" requests numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scores-*
+          merge-multiple: true
+      - name: Make audition clips of the best
+        run: python tools/video/voice_search.py pick auditions scores-*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-auditions
+          path: auditions/

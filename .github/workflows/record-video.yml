@@ -1,0 +1,62 @@
+name: Record site video
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/video/**"
+      - ".github/workflows/record-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [league, wild-rift]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Playwright, edge-tts, ffmpeg and CJK fonts
+        run: |
+          pip install playwright edge-tts
+          # ChatTTS (the voice picked by ear), run on the CPU
+          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install ChatTTS "transformers>=4.56,<5" requests numpy
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Voice lines
+        run: python tools/video/tts.py ${{ matrix.site }} out
+      - name: Record
+        run: python tools/video/record.py ${{ matrix.site }} out
+      - name: Subtitles, voice and GIF
+        run: |
+          python tools/video/mux.py ${{ matrix.site }} out
+          ls -lh out
+      - name: Check the result
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of compact out/${{ matrix.site }}.mp4
+          ffmpeg -i out/${{ matrix.site }}.mp4 -vn -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          # Loudness under every subtitle line: fails if any line has no voice.
+          python tools/video/verify.py out/${{ matrix.site }}.mp4 out/${{ matrix.site }}.srt
+          # The finished video as text, so it can be taken from the log too.
+          echo "mp4-base64-begin"; base64 -w0 out/${{ matrix.site }}.mp4; echo; echo "mp4-base64-end"
+          # Contact sheet of nine frames, kept with the artifact for review.
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/${{ matrix.site }}.mp4)
+          ffmpeg -v error -y -i out/${{ matrix.site }}.mp4 -vf "fps=9/$D,scale=480:-1,tile=3x3" -frames:v 1 -q:v 8 out/${{ matrix.site }}-frames.jpg
+          # The same sheet as text, so it can be checked from the log alone.
+          echo "frames-jpg-base64-begin"; base64 -w0 out/${{ matrix.site }}-frames.jpg; echo; echo "frames-jpg-base64-end"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.site }}
+          path: |
+            out/*.mp4
+            out/*.gif
+            out/*.srt
+            out/*-frames.jpg
