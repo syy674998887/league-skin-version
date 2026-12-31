@@ -8,18 +8,26 @@ the clip lengths per step.
 
 narration.json picks the engine: "edge" (Microsoft Edge read-aloud voices
 through edge-tts, free, no account) or "chattts" (the open ChatTTS model,
-run locally on the CPU, with a fixed speaker taken from chattts_seed).
+run locally on the CPU, with a fixed speaker taken from chattts_seed) or
+"openai" (clips made beforehand by openai_voices.py for "voice").
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def clip_id(text: str) -> str:
+    """A short name for a sentence, so a saved clip is found again by its text."""
+    import hashlib
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
 
 
 def duration(path: Path) -> float:
@@ -105,6 +113,13 @@ def main() -> None:
                                check=True)
             elif chat:
                 chat.save(text, path)
+            elif engine == "openai":
+                # Clips made earlier by openai_voices.py, kept in the repo
+                # (the OpenAI voices are being retired, so they are not remade).
+                saved = HERE / "voices" / f"openai-{cfg['voice']}" / f"{clip_id(text)}.mp3"
+                if not saved.exists():
+                    raise SystemExit(f"no saved OpenAI clip for: {text}")
+                shutil.copy(saved, path)
             else:
                 for attempt in range(4):  # the speech service drops calls now and then
                     try:

@@ -1,0 +1,31 @@
+# Say the narration in OpenAI voices, with the key from the repository
+# secret OPENAI_API_KEY. It runs only when tools/video/voices/openai-run.txt
+# changes, so pushing other work never spends credit. Temporary.
+name: OpenAI voices
+
+on:
+  pull_request:
+    paths:
+      - tools/video/voices/openai-run.txt
+
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Say the narration
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python tools/video/openai_voices.py listen $(cat tools/video/voices/openai-run.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openai-voices
+          path: |
+            listen/*.mp3
+            tools/video/voices/openai-*/
