@@ -1,8 +1,8 @@
 {
-  "engine": "edge",
+  "engine": "chattts",
   "voice": "zh-CN-YunxiNeural",
   "rate": "+5%",
-  "chattts_seed": 2222,
+  "chattts_seed": 10049,
   "gap": 0.3,
   "sites": {
     "league": {
